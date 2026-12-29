@@ -1,2 +1,4 @@
 -r requirements.txt
 fiftyone>=1.4,<2
+# FiftyOne's Strawberry stack requires the GraphQL Core 3.2 execution API.
+graphql-core>=3.2,<3.3

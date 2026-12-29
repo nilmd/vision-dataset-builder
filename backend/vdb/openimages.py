@@ -31,8 +31,12 @@ def acquire(config, job_id):
     try:
         import fiftyone as fo
         import fiftyone.zoo as foz
+    except ModuleNotFoundError as exc:
+        if exc.name == "fiftyone":
+            raise RuntimeError("Install backend/requirements-openimages.txt to enable Open Images imports.") from exc
+        raise RuntimeError(f"FiftyOne dependency is missing: {exc}. Check the backend virtual environment.") from exc
     except ImportError as exc:
-        raise RuntimeError("Install backend/requirements-openimages.txt to enable Open Images imports.") from exc
+        raise RuntimeError(f"FiftyOne initialization failed: {exc}. Check backend/requirements-openimages.txt and run pip check.") from exc
     dataset=None
     name="vdb-"+job_id
     try:

@@ -121,6 +121,18 @@ Open access does not imply unrestricted use. Consult the original source and rec
 - [FiftyOne Open Images integration](https://docs.voxel51.com/integrations/open_images.html)
 - [FiftyOne Dataset Zoo: Open Images V7](https://docs.voxel51.com/dataset_zoo/datasets/open_images_v7.html)
 
+### Troubleshooting FiftyOne imports
+
+If importing FiftyOne raises `ImportError: cannot import name 'ExecutionContext' from 'graphql.execution'`, install the Open Images requirements again in the project virtual environment. The requirements constrain `graphql-core` to the compatible 3.2 series. Then verify the import before restarting the backend:
+
+```bash
+./.venv/bin/python -m pip install -r backend/requirements-openimages.txt
+./.venv/bin/python -c "import fiftyone; import fiftyone.zoo; print(fiftyone.__version__)"
+./.venv/bin/python -m pip check
+```
+
+If another dependency fails to import, the import job now reports its original error rather than assuming FiftyOne is missing.
+
 ## Repository structure
 
 ```text
