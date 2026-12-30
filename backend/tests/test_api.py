@@ -49,7 +49,7 @@ class WorkspaceTests(unittest.TestCase):
             r=self.client.patch(f"/api/images/{id}",json={"status":"accepted","caption":"A test object","category":"objects","license":"CC0","source_uri":"local:test","rights_evidence":"Owned test image","rights_verified":True})
             self.assertEqual(r.status_code,200)
         self.client.patch(f"/api/images/{ids[2]}",json={"status":"rejected"})
-        self.assertEqual(self.client.get(f"/api/projects/{self.pid}/export").status_code,400)
+        self.assertEqual(self.client.get(f"/api/projects/{self.pid}/export").status_code,200)
         self.assertEqual(self.client.post(f"/api/projects/{self.pid}/splits",json={"train":1,"validation":0,"test":0}).status_code,400)
         self.assertEqual(self.client.post(f"/api/projects/{self.pid}/splits",json={"train":1,"validation":1,"test":0,"seed":42}).status_code,200)
         export=self.client.get(f"/api/projects/{self.pid}/export")
@@ -62,6 +62,30 @@ class WorkspaceTests(unittest.TestCase):
             self.assertNotIn(ids[2],archive.read("manifest.csv").decode())
         changed=self.client.patch(f"/api/images/{ids[0]}",json={"license":"new license"}).json()
         self.assertFalse(changed["rights_verified"])
+
+    def test_export_requires_only_one_accepted_image(self):
+        accepted = self.upload(0).json()["image"]["id"]
+        pending = self.upload(1).json()["image"]["id"]
+        rejected = self.upload(2).json()["image"]["id"]
+        self.client.patch(f"/api/images/{rejected}",json={"status":"rejected"})
+        url = f"/api/projects/{self.pid}/export"
+        self.assertEqual(self.client.get(url).status_code,400)
+        self.assertEqual(self.client.patch(f"/api/images/{accepted}",json={"status":"accepted"}).status_code,200)
+        export = self.client.get(url)
+        self.assertEqual(export.status_code,200)
+        with zipfile.ZipFile(io.BytesIO(export.content)) as archive:
+            rows = list(csv.DictReader(io.StringIO(archive.read("manifest.csv").decode())))
+            self.assertEqual(len(rows),1)
+            row = rows[0]
+            self.assertEqual(row["id"],accepted)
+            self.assertEqual(row["split"],"")
+            self.assertEqual(row["license"],"")
+            self.assertEqual(row["rights_verified"],"False")
+            self.assertTrue(row["filename"].startswith("images/unassigned/"))
+            self.assertEqual(archive.read(row["filename"]),photo(0))
+            self.assertNotIn(pending,archive.read("metadata.jsonl").decode())
+            self.assertNotIn(rejected,archive.read("metadata.jsonl").decode())
+        self.assertEqual(self.client.get(f"/api/projects/{self.pid}/images").json()["total"],3)
 
     def test_background_adapter_and_source_metadata(self):
         r=self.client.post(f"/api/projects/{self.pid}/imports",json={"max_samples":3,"classes":["Cat"]})

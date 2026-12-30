@@ -234,8 +234,6 @@ class Store:
                 "SELECT * FROM images WHERE project_id=? AND status='accepted' ORDER BY id",(project_id,))]
         if not rows:
             raise ValueError("Accept at least one image before exporting")
-        if any(not r["rights_verified"] or not r["split"] for r in rows):
-            raise ValueError("Verify usage rights and assign a split to every accepted image before exporting")
         fields = ["id","category","split","filename","caption","source","source_id","source_split",
                   "source_uri","author","license","rights_evidence","rights_verified","sha256","width","height","labels"]
         manifest = io.StringIO(); writer = csv.DictWriter(manifest,fieldnames=fields); writer.writeheader()
@@ -243,7 +241,7 @@ class Store:
         with zipfile.ZipFile(path,"w",compression=zipfile.ZIP_DEFLATED) as archive:
             for image in rows:
                 filename=f'{image["id"]}.{image["ext"]}'
-                relative=f'images/{image["split"]}/{filename}'
+                relative=f'images/{image["split"] or "unassigned"}/{filename}'
                 archive.write(self.media / filename, relative)
                 record={k:image[k] for k in fields}; record["filename"]=relative
                 lines.append(json.dumps(record,ensure_ascii=False))

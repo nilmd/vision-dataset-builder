@@ -97,9 +97,9 @@ No paid AI API, external database server configured by the user, cloud deploymen
 2. **Acquire.** Choose Open Images V7 or upload local JPEG, PNG or WebP files. Set the source split, image count (1–500 per import), reproducible seed and optional class filters. Empty classes means an unfiltered sample. Open Images class names must match the Dataset Zoo vocabulary, e.g. `Cat, Bicycle, Apple`. The requested count is a maximum, not a guaranteed class balance.
 3. **Curate.** Browse cached previews and filter pending, accepted or rejected images. Review the real image; accept or reject it and proceed to the next. Exact duplicate bytes and repeated source identifiers are skipped per project.
 4. **Annotate.** Edit the category and caption to describe what the image actually contains. Imported Open Images detection and classification labels are preserved as metadata, not treated as captions.
-5. **Verify rights.** Review the original source, author, license and supporting evidence. Mark rights verified only after checking that your intended use is permitted. An accepted image is not automatically rights-approved.
-6. **Split.** Assign exact counts for train, validation and test using a seeded shuffle over accepted image IDs. Source splits are recorded separately and do not determine the new dataset's split. The MVP checks exact duplicates, not near-duplicates or group leakage.
-7. **Export.** Download a ZIP of accepted images only, with their metadata. Export is blocked if an accepted image lacks a split or rights verification.
+5. **Verify rights (optional for export).** Review the original source, author, license and supporting evidence. Mark rights verified only after checking that your intended use is permitted. An accepted image is not automatically rights-approved.
+6. **Split (optional).** Assign exact counts for train, validation and test using a seeded shuffle over accepted image IDs. Source splits are recorded separately and do not determine the new dataset's split. The MVP checks exact duplicates, not near-duplicates or group leakage.
+7. **Export.** Download a ZIP of accepted images only, with their metadata. At least one accepted image is required; missing annotations, usage-rights metadata, rights verification, and split assignments do not block export. Unassigned images are placed in `images/unassigned/`.
 
 ### Example pilot: 48 images
 
@@ -196,13 +196,14 @@ vision-dataset.zip
 ├── images/
 │   ├── train/
 │   ├── validation/
-│   └── test/
+│   ├── test/
+│   └── unassigned/
 ├── manifest.csv
 ├── metadata.jsonl
 └── project.json
 ```
 
-The manifest includes image ID, category, new split, relative filename, caption, dataset source/source ID/source split, source URI, author, license, rights evidence, rights verification, SHA-256, dimensions and source labels. Original bytes are retained; only previews are resized. The generic CSV is not tied to FeltDiffusion or any single training framework. Captioning models and framework-specific exporters can be added later.
+The manifest includes image ID, category, new split, relative filename, caption, dataset source/source ID/source split, source URI, author, license, rights evidence, rights verification, SHA-256, dimensions and source labels. Unassigned images retain an empty split value in the manifest, and unknown or unverified rights are preserved as recorded, not inferred or approved. Original bytes are retained; only previews are resized. The generic CSV is not tied to FeltDiffusion or any single training framework. Captioning models and framework-specific exporters can be added later.
 
 ### REST API
 
@@ -232,7 +233,7 @@ npm test
 npm run build
 ```
 
-The backend tests use temporary workspaces, real generated image bytes and a simulated acquisition adapter (no network or FiftyOne required). They test import jobs, metadata, duplicate prevention, review, split validation, rights gating and ZIP export. Frontend tests validate the split-count helper and the production build type-checks the UI.
+The backend tests use temporary workspaces, real generated image bytes and a simulated acquisition adapter (no network or FiftyOne required). They test import jobs, metadata, duplicate prevention, review, split validation, rights metadata validation and ZIP export without rights or split prerequisites. Frontend tests validate the split-count helper and the production build type-checks the UI.
 
 **Verification status:** Backend integration tests and frontend tests/build passed in the development environment. The actual FiftyOne/Open Images download and interactive browser workflow have not yet been verified end to end; test a small 5–10-image validation subset before downloading 150 candidates.
 
